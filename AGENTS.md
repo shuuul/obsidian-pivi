@@ -60,17 +60,28 @@ This repo does not track repo-local agent skills. Keep developer narrative in `d
 
 Do not add speculative skill placeholders. If a repo-local skill becomes necessary, add the implementation and matching lockfile entry intentionally, then update this section in the same change.
 
-Nested `AGENTS.md` files under `src/`, `tests/`, and `packages/` are directory/package maps (`init-deep` or hand-maintained); treat root `AGENTS.md` as authoritative for cross-cutting rules. The hierarchy is:
+## AGENTS.md hierarchy and maintenance
 
-- **Root** `AGENTS.md` — repo-wide build, test, release, seam rules, glossary, and quality gates.
-- **Package** `packages/*/AGENTS.md` — package purpose, entrypoints, boundaries, verification. `packages/agent/AGENTS.md` covers host-neutral agent foundations; `packages/engine-pi/AGENTS.md` covers the Pi SDK adapter package.
-- **App** `src/app/AGENTS.md` — composition shell, host contracts, runtime services.
-- **UI** `src/ui/AGENTS.md` → `src/ui/chat/AGENTS.md` → `src/ui/chat/rendering/AGENTS.md`, `src/ui/chat/input/file-context/AGENTS.md` → `state/AGENTS.md` / `view/AGENTS.md`, `src/ui/shared/AGENTS.md` — app-side runtime and imperative adapter maps.
-- **React UI** `packages/pivi-react/AGENTS.md` — presentation boundary, locale catalogs, styles, and React ownership rules.
-- **i18n** `packages/pivi-react/src/i18n/AGENTS.md` — translator API, locale catalogs, translation commit policy.
-- **Styles** `packages/pivi-react/styles/AGENTS.md` — CSS architecture, manifest order, build flow, conventions.
-- **Tests** `tests/AGENTS.md` — Jest topology, commands, layout.
-- **Scripts** `scripts/AGENTS.md` — build/test/version helper scripts.
+Root guidance covers repo-wide build, test, release, seam rules, glossary, and quality gates. Each local guide links to its nearest ancestor and adds rules for its directory.
+
+Before each commit, review the intended commit diff and the root and nested guides that cover the changed paths. When the layout, commands, architecture, or local rules change, update the affected guides and stage those edits with the related changes. Update this index when adding, moving, or removing a local guide. Keep generated files, vendored trees, and test-fixture instructions outside this hierarchy.
+
+- [App composition](src/app/AGENTS.md) — composition shell, host contracts, and runtime services.
+- [App-side UI](src/ui/AGENTS.md) — runtime orchestration and imperative adapters.
+  - [Chat](src/ui/chat/AGENTS.md) — tab and session lifecycle, turn orchestration, and stream projection.
+    - [Rendering](src/ui/chat/rendering/AGENTS.md) — Obsidian Markdown and rich content adapters.
+    - [Composer file context](src/ui/chat/input/file-context/AGENTS.md) — current-note and mention coordination, with local guides for [state](src/ui/chat/input/file-context/state/AGENTS.md) and [chip rendering](src/ui/chat/input/file-context/view/AGENTS.md).
+  - [Shared UI](src/ui/shared/AGENTS.md) — cross-feature Obsidian and CodeMirror adapters.
+- [Agent](packages/agent/AGENTS.md) — host-neutral contracts, tools, sessions, and prompt logic.
+- [Pi engine](packages/engine-pi/AGENTS.md) — Pi SDK adapters and compatibility.
+- [Obsidian host](packages/obsidian-host/AGENTS.md) — vault, storage, network, and process adapters.
+- [Obsidian tools](packages/obsidian-tools/AGENTS.md) — tool registration, execution, and presentation contracts.
+- [React UI](packages/pivi-react/AGENTS.md) — presentation boundary and React ownership rules.
+  - [Internationalization](packages/pivi-react/src/i18n/AGENTS.md) — translator API, locale catalogs, and translation policy.
+  - [Styles](packages/pivi-react/styles/AGENTS.md) — CSS architecture, manifest order, and build flow.
+- [Tests](tests/AGENTS.md) — Jest topology, commands, and layout.
+- [Scripts](scripts/AGENTS.md) — build, test, and version helpers.
+- [Build](build/AGENTS.md) — Rolldown configuration and Obsidian bundle compatibility.
 
 ---
 

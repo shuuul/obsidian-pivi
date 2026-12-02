@@ -1,4 +1,4 @@
-*This file extends the root [AGENTS.md](../../../AGENTS.md). Follow root guidance first, then these local rules.*
+*Follow the [UI guide](../AGENTS.md) and its inherited guidance before applying these local rules.*
 
 # Chat UI subsystem
 
