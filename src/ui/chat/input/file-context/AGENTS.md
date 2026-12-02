@@ -1,6 +1,6 @@
 # `src/ui/chat/input/file-context/` — Composer file context chips
 
-*This file extends the root [AGENTS.md](../../../../../AGENTS.md). Follow root guidance first, then these local rules.*
+*Follow the [chat guide](../../AGENTS.md) and its inherited guidance before applying these local rules.*
 
 `FileContextManager` coordinates turn-scoped file context, the automatically attached current-note chip, inline file/folder mentions, and MCP mention tracking. Its leaf modules split mutable UI state from the current-note chip view.
 

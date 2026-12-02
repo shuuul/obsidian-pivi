@@ -1,6 +1,6 @@
 # `src/ui/chat/input/file-context/view/` — File context chip DOM
 
-*This file extends the root [AGENTS.md](../../../../../../AGENTS.md). Follow root guidance first, then these local rules.*
+*Follow the [file context guide](../AGENTS.md) and its inherited guidance before applying these local rules.*
 
 `FileChipsView` renders the automatically attached current-note chip and its open/remove interactions. Inline mentioned files and folders are rendered inside `RichChatInput` through the separate context-badge path.
 

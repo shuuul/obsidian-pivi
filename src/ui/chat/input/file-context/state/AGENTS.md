@@ -1,6 +1,6 @@
 # `src/ui/chat/input/file-context/state/` — File context UI state
 
-*This file extends the root [AGENTS.md](../../../../../../AGENTS.md). Follow root guidance first, then these local rules.*
+*Follow the [file context guide](../AGENTS.md) and its inherited guidance before applying these local rules.*
 
 `FileContextState` tracks session-aware current-note sending, turn-scoped attached file paths, and mentioned MCP server names for the chat input UI. It owns no Obsidian objects or DOM.
 
