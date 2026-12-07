@@ -94,7 +94,7 @@
     "@earendil-works/pi-coding-agent": "1.7.0",
     "@earendil-works/pi-mcp": "1.7.0",
     "@lobehub/icons-static-svg": "^1.104.0",
-    "@tanstack/react-virtual": "^3.14.26",
+    "@tanstack/react-virtual": "^3.14.32",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "skills": "1.7.6",
