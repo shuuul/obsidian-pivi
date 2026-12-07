@@ -75,7 +75,7 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "knip": "^6.49.0",
-    "obsidian": "^1.13.1",
+    "obsidian": "^1.16.0",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2008",
