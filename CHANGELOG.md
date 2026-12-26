@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.34.1](https://github.com/shuuul/obsidian-pivi/compare/0.34.0...0.34.1) (2026-12-26)
+
+### Maintenance
+
+* update the pinned Pi runtime to 1.12.0 with its latest model catalogs and OAuth loader updates
+* update the bundled Skills CLI to 1.12.2 and protect locally edited or disabled vault skills across v1-to-v2 lockfile migrations
+* update UI, build, lint, and Obsidian 1.16.0 type dependencies, resolve npm audit findings, and pin `actions/setup-node` to 7.2.0
+
 ## [0.34.0](https://github.com/shuuul/obsidian-pivi/compare/0.33.0...0.34.0) (2026-11-28)
 
 ### Bug Fixes
