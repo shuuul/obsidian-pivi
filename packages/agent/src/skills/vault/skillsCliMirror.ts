@@ -25,6 +25,8 @@ export interface SkillsCliSnapshot {
   readonly lockedNames: ReadonlySet<string>;
   /** Lock entries present before the CLI runs. */
   readonly lockedEntries: ReadonlyMap<string, LockedSkillEntry>;
+  /** skills-lock.json schema version before the CLI runs (e.g. 1 or 2). */
+  readonly lockVersion?: number;
   /** Nested folder digests keyed by `parent/child`. */
   readonly nestedDigests: ReadonlyMap<string, string>;
 }
@@ -224,13 +226,84 @@ export function mirrorSkillsForCli(
     }
   }
   const lockEntries = readLockedSkillEntries(operationRoot);
+  const lockVersion = readSkillsLockVersion(operationRoot);
   const snapshot = snapshotSkillsTree(cliSkillsDir);
   return {
     ...snapshot,
     disabled: new Set([...snapshot.disabled, ...collectDisabledSkills(sourceSkillsDir)]),
     lockedNames: new Set(lockEntries.keys()),
     lockedEntries: lockEntries,
+    lockVersion,
   };
+}
+
+function readSkillsLockVersion(operationRoot: string): number | undefined {
+  try {
+    const parsed: unknown = JSON.parse(
+      fs.readFileSync(path.join(operationRoot, 'skills-lock.json'), 'utf8'),
+    );
+    if (!parsed || typeof parsed !== 'object') return undefined;
+    const version = (parsed as { version?: unknown }).version;
+    return typeof version === 'number' ? version : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Compute the skills CLI v1 folder hash (sorted relative paths + raw file bytes,
+ * skipping `.git` and `node_modules`). Used during v1->v2 lockfile migration to
+ * tell a migration-triggered reinstall of the exact locked upstream tree apart
+ * from a genuine upstream update.
+ */
+function computeLegacyV1SkillHash(skillDir: string): string | undefined {
+  if (!fs.existsSync(skillDir)) return undefined;
+  const files: Array<{ relativePath: string; absolutePath: string }> = [];
+  const collect = (currentDir: string): boolean => {
+    for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+      const fullPath = path.join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === '.git' || entry.name === 'node_modules') continue;
+        if (!collect(fullPath)) return false;
+      } else if (entry.isFile()) {
+        if (files.length >= SKILLS_STAGE_MAX_FILES) return false;
+        if (fs.statSync(fullPath).size > SKILLS_STAGE_MAX_FILE_BYTES) return false;
+        const relativePath = path.relative(skillDir, fullPath).split(path.sep).join('/');
+        files.push({ relativePath, absolutePath: fullPath });
+      }
+    }
+    return true;
+  };
+  try {
+    if (!collect(skillDir)) return undefined;
+    files.sort((left, right) => left.relativePath.localeCompare(right.relativePath));
+    const hash = createHash('sha256');
+    for (const file of files) {
+      hash.update(file.relativePath);
+      hash.update(fs.readFileSync(file.absolutePath));
+    }
+    return hash.digest('hex');
+  } catch {
+    return undefined;
+  }
+}
+
+function isUnchangedV1MigrationReinstall(
+  cliSkillsDir: string,
+  folderName: string,
+  liveFolder: string,
+  before: SkillsCliSnapshot,
+  migratedFromV1: boolean,
+): boolean {
+  if (!migratedFromV1) return false;
+  const skillName = before.namesByFolder.get(liveFolder);
+  const beforeEntry =
+    (skillName ? before.lockedEntries.get(skillName) : undefined) ??
+    before.lockedEntries.get(liveFolder) ??
+    before.lockedEntries.get(folderName);
+  if (!beforeEntry?.computedHash) return false;
+  const afterLegacyHash = computeLegacyV1SkillHash(path.join(cliSkillsDir, folderName));
+  return afterLegacyHash === beforeEntry.computedHash;
 }
 
 function lockedString(entry: unknown, key: string): string {
@@ -380,8 +453,11 @@ export function changedSkillsForCli(
   before: SkillsCliSnapshot,
   includeAdded: boolean,
 ): SkillsCliImportFilter {
-  const after = snapshotSkillsTree(path.join(operationRoot, '.agents', 'skills'));
+  const cliSkillsDir = path.join(operationRoot, '.agents', 'skills');
+  const after = snapshotSkillsTree(cliSkillsDir);
   const afterLockEntries = readLockedSkillEntries(operationRoot);
+  const afterLockVersion = readSkillsLockVersion(operationRoot);
+  const migratedFromV1 = before.lockVersion === 1 && (afterLockVersion ?? 1) > 1;
   const changedNestedFolders = new Set<string>();
   for (const [key, digest] of after.nestedDigests) {
     if (before.nestedDigests.get(key) !== digest) changedNestedFolders.add(key);
@@ -432,6 +508,11 @@ export function changedSkillsForCli(
     ) {
       continue;
     }
+    if (
+      isUnchangedV1MigrationReinstall(cliSkillsDir, folderName, folderName, before, migratedFromV1)
+    ) {
+      continue;
+    }
     changedFolders.add(folderName);
   }
   // Resolve rename fallbacks after every direct identity has claimed its live
@@ -452,7 +533,14 @@ export function changedSkillsForCli(
     // Update commands can re-emit a lock entry whose folder was removed or
     // renamed; only install/default flows may introduce new top-level folders,
     // or a renamed folder matched to its existing live destination.
-    if (!includeAdded && !folderAliases.has(folderName)) continue;
+    const aliasedLive = folderAliases.get(folderName);
+    if (!includeAdded && !aliasedLive) continue;
+    if (
+      aliasedLive &&
+      isUnchangedV1MigrationReinstall(cliSkillsDir, folderName, aliasedLive, before, migratedFromV1)
+    ) {
+      continue;
+    }
     changedFolders.add(folderName);
   }
   return {

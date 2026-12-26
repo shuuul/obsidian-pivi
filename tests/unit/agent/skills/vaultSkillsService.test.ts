@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { Skill } from '@pivi/agent/skills/vault/loadVaultSkills';
 import type { ProcessRunner, ProcessRunRequest } from '@pivi/agent/ports';
 import * as fs from 'fs';
@@ -1788,6 +1790,161 @@ describe('VaultSkillsService sync', () => {
     expect(fs.existsSync(path.join(existing, '.disabled'))).toBe(true);
     expect(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf-8')).toContain('name: new');
     expect(service.list()[0]?.disabled).toBe(true);
+  });
+
+  it('preserves local edits when v1->v2 lockfile migration re-emits the previously locked upstream tree', async () => {
+    const { processEnv, skillsCliPackageRoot } = pinnedSkillsOptions();
+    const upstreamContent = '---\nname: tracked\ndescription: upstream\n---\nupstream v1\n';
+    const upstreamV1Hash = createHash('sha256')
+      .update('SKILL.md')
+      .update(Buffer.from(upstreamContent, 'utf-8'))
+      .digest('hex');
+
+    const existing = path.join(vaultPath, '.pivi', 'skills', 'tracked');
+    fs.mkdirSync(existing, { recursive: true });
+    fs.writeFileSync(
+      path.join(existing, 'SKILL.md'),
+      '---\nname: tracked\ndescription: upstream\n---\nlocal customization\n',
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(vaultPath, '.pivi', 'skills-lock.json'),
+      JSON.stringify({
+        version: 1,
+        skills: {
+          tracked: {
+            skillPath: 'SKILL.md',
+            source: 'owner/repo',
+            ref: 'main',
+            computedHash: upstreamV1Hash,
+          },
+        },
+      }),
+      'utf-8',
+    );
+
+    const processRunner: ProcessRunner = {
+      run: jest.fn(async (request) => {
+        const cliSkill = path.join(request.cwd!, '.agents', 'skills', 'tracked');
+        fs.mkdirSync(cliSkill, { recursive: true });
+        fs.writeFileSync(path.join(cliSkill, 'SKILL.md'), upstreamContent, 'utf-8');
+        fs.writeFileSync(
+          path.join(request.cwd!, 'skills-lock.json'),
+          JSON.stringify({
+            version: 2,
+            skills: {
+              tracked: {
+                skillPath: 'SKILL.md',
+                source: 'owner/repo',
+                ref: 'main',
+                computedHash: 'v2-upstream-hash',
+              },
+            },
+          }),
+          'utf-8',
+        );
+        return {
+          termination: 'exit' as const,
+          exitCode: 0,
+          signal: null,
+          stdout: '',
+          stderr: '',
+          stdoutTruncated: false,
+          stderrTruncated: false,
+        };
+      }),
+    };
+
+    const service = new VaultSkillsService(vaultPath, {
+      processRunner,
+      processEnv,
+      skillsCliPackageRoot,
+    });
+    await expect(service.updateAll()).resolves.toEqual([]);
+    expect(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf-8')).toContain(
+      'local customization',
+    );
+    const publishedLock = JSON.parse(
+      fs.readFileSync(path.join(vaultPath, '.pivi', 'skills-lock.json'), 'utf-8'),
+    ) as { version: number; skills: { tracked: { computedHash: string } } };
+    expect(publishedLock.version).toBe(2);
+    expect(publishedLock.skills.tracked.computedHash).toBe('v2-upstream-hash');
+  });
+
+  it('imports a genuine upstream update during v1->v2 lockfile migration', async () => {
+    const { processEnv, skillsCliPackageRoot } = pinnedSkillsOptions();
+    const upstreamV1Content = '---\nname: tracked\ndescription: upstream\n---\nupstream v1\n';
+    const upstreamV1Hash = createHash('sha256')
+      .update('SKILL.md')
+      .update(Buffer.from(upstreamV1Content, 'utf-8'))
+      .digest('hex');
+
+    const existing = path.join(vaultPath, '.pivi', 'skills', 'tracked');
+    fs.mkdirSync(existing, { recursive: true });
+    fs.writeFileSync(
+      path.join(existing, 'SKILL.md'),
+      '---\nname: tracked\ndescription: upstream\n---\nlocal customization\n',
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(vaultPath, '.pivi', 'skills-lock.json'),
+      JSON.stringify({
+        version: 1,
+        skills: {
+          tracked: {
+            skillPath: 'SKILL.md',
+            source: 'owner/repo',
+            ref: 'main',
+            computedHash: upstreamV1Hash,
+          },
+        },
+      }),
+      'utf-8',
+    );
+
+    const processRunner: ProcessRunner = {
+      run: jest.fn(async (request) => {
+        const cliSkill = path.join(request.cwd!, '.agents', 'skills', 'tracked');
+        fs.mkdirSync(cliSkill, { recursive: true });
+        fs.writeFileSync(
+          path.join(cliSkill, 'SKILL.md'),
+          '---\nname: tracked\ndescription: upstream\n---\nupstream v2\n',
+          'utf-8',
+        );
+        fs.writeFileSync(
+          path.join(request.cwd!, 'skills-lock.json'),
+          JSON.stringify({
+            version: 2,
+            skills: {
+              tracked: {
+                skillPath: 'SKILL.md',
+                source: 'owner/repo',
+                ref: 'main',
+                computedHash: 'v2-new-upstream-hash',
+              },
+            },
+          }),
+          'utf-8',
+        );
+        return {
+          termination: 'exit' as const,
+          exitCode: 0,
+          signal: null,
+          stdout: '',
+          stderr: '',
+          stdoutTruncated: false,
+          stderrTruncated: false,
+        };
+      }),
+    };
+
+    const service = new VaultSkillsService(vaultPath, {
+      processRunner,
+      processEnv,
+      skillsCliPackageRoot,
+    });
+    await expect(service.updateAll()).resolves.toEqual(['tracked']);
+    expect(fs.readFileSync(path.join(existing, 'SKILL.md'), 'utf-8')).toContain('upstream v2');
   });
 
   it('rejects path-escaping folder names when toggling disabled state', () => {

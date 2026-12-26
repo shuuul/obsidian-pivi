@@ -7,10 +7,8 @@ const baseConfig = {
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
     // pi-mcp ships ESM only; tests run the real client against in-memory transports.
-    '^.+[\\\\/]node_modules[\\\\/]@earendil-works[\\\\/]pi-mcp[\\\\/].+\\.js$': ['ts-jest', {
-      isolatedModules: true,
-      tsconfig: { allowJs: true, module: 'CommonJS', target: 'ES2022', esModuleInterop: true },
-    }],
+    '^.+[\\\\/]node_modules[\\\\/]@earendil-works[\\\\/]pi-mcp[\\\\/].+\\.js$':
+      '<rootDir>/tests/helpers/piMcpTransform.cjs',
   },
   // Separator-agnostic so Windows paths also route pi-mcp through the transform.
   transformIgnorePatterns: ['[\\\\/]node_modules[\\\\/](?!@earendil-works[\\\\/]pi-mcp[\\\\/])'],
@@ -27,13 +25,15 @@ const baseConfig = {
     '^@earendil-works/pi-agent-core$': '<rootDir>/tests/__mocks__/@earendil-works/pi-agent-core.ts',
     '^@earendil-works/pi-ai/dist/(.*)$': '<rootDir>/node_modules/@earendil-works/pi-ai/dist/$1',
     '^@earendil-works/pi-ai$': '<rootDir>/tests/__mocks__/@earendil-works/pi-ai.ts',
-    '^@earendil-works/pi-ai/bun-oauth$': '<rootDir>/tests/__mocks__/@earendil-works/pi-ai-bun-oauth.ts',
+    '^@earendil-works/pi-ai/bun-oauth$':
+      '<rootDir>/tests/__mocks__/@earendil-works/pi-ai-bun-oauth.ts',
     '^@earendil-works/pi-ai/providers/all$': '<rootDir>/tests/__mocks__/@earendil-works/pi-ai.ts',
-    '^@earendil-works/pi-ai/providers/.*$':
-      '<rootDir>/tests/__mocks__/@earendil-works/pi-ai.ts',
+    '^@earendil-works/pi-ai/providers/.*$': '<rootDir>/tests/__mocks__/@earendil-works/pi-ai.ts',
     '^@earendil-works/pi-mcp$': '<rootDir>/node_modules/@earendil-works/pi-mcp/dist/index.js',
-    '^@earendil-works/pi-mcp/(oauth|testing)$': '<rootDir>/node_modules/@earendil-works/pi-mcp/dist/$1/index.js',
-    '^@earendil-works/pi-coding-agent$': '<rootDir>/tests/__mocks__/@earendil-works/pi-coding-agent.ts',
+    '^@earendil-works/pi-mcp/(oauth|testing)$':
+      '<rootDir>/node_modules/@earendil-works/pi-mcp/dist/$1/index.js',
+    '^@earendil-works/pi-coding-agent$':
+      '<rootDir>/tests/__mocks__/@earendil-works/pi-coding-agent.ts',
     '^@earendil-works/pi-ai/api/(.*)$': '<rootDir>/tests/__mocks__/@earendil-works/pi-ai-api.ts',
     '\\.svg$': '<rootDir>/tests/__mocks__/svg.ts',
   },
@@ -44,27 +44,17 @@ module.exports = {
     {
       ...baseConfig,
       displayName: 'unit',
-      testMatch: [
-        '<rootDir>/tests/unit/**/*.test.ts',
-        '<rootDir>/tests/integration/**/*.test.ts',
-      ],
+      testMatch: ['<rootDir>/tests/unit/**/*.test.ts', '<rootDir>/tests/integration/**/*.test.ts'],
     },
     {
       ...baseConfig,
       displayName: 'jsdom',
       testEnvironment: 'jsdom',
-      setupFilesAfterEnv: [
-        '<rootDir>/tests/setupWindow.ts',
-        '<rootDir>/tests/setupObsidianUi.ts',
-      ],
+      setupFilesAfterEnv: ['<rootDir>/tests/setupWindow.ts', '<rootDir>/tests/setupObsidianUi.ts'],
       testMatch: ['<rootDir>/tests/jsdom/**/*.test.{ts,tsx}'],
     },
   ],
-  collectCoverageFrom: [
-    'src/**/*.{ts,tsx}',
-    'packages/*/src/**/*.{ts,tsx}',
-    '!**/*.d.ts',
-  ],
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}', '!**/*.d.ts'],
   coverageReporters: ['json-summary', 'lcov', 'text', 'clover'],
   coverageThreshold: {
     global: {

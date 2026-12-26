@@ -1,5 +1,6 @@
 import { anthropicOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/anthropic.js';
 import { githubCopilotOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/github-copilot.js';
+import { createGoogleAiUltraOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/google-ai-ultra.js';
 import { kimiCodingOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/kimi-coding.js';
 import { registerBundledOAuthFlowLoaders } from '@earendil-works/pi-ai/dist/auth/oauth/load.js';
 // pi-ai 0.87.0 requires a complete bundled-loader map; meta joined the
@@ -10,10 +11,7 @@ import { openaiCodexOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/openai-c
 import { createRadiusOAuth } from '@earendil-works/pi-ai/dist/auth/oauth/radius.js';
 
 import { createPiviOpenRouterOAuth } from './piviOpenRouterOAuth';
-import {
-  createPiviXaiOAuth,
-  type ProviderOAuthFetch,
-} from './piviXaiOAuthDeviceFlow';
+import { createPiviXaiOAuth, type ProviderOAuthFetch } from './piviXaiOAuthDeviceFlow';
 
 /** Register bundled pi-ai OAuth flows with the Pivi xAI device-flow shim. */
 export function registerPiviBundledOAuthFlowLoaders(request: ProviderOAuthFetch): void {
@@ -22,6 +20,7 @@ export function registerPiviBundledOAuthFlowLoaders(request: ProviderOAuthFetch)
     openaiCodex: () => openaiCodexOAuth,
     openaiChatGPT: () => openaiChatGPTOAuth,
     githubCopilot: () => githubCopilotOAuth,
+    googleAiUltra: createGoogleAiUltraOAuth,
     openrouter: () => createPiviOpenRouterOAuth(request),
     kimiCoding: () => kimiCodingOAuth,
     meta: () => metaOAuth,

@@ -2,11 +2,11 @@
 
 export const PINNED_SKILLS_CLI_PACKAGE = 'skills';
 /**
- * 1.8+ migrates v1 lock hashes against the installed tree. Pivi stages local
- * edits into the CLI mirror, so that migration would clear hashes and reinstall
- * over them. Keep the last 1.7 patch until a migration-safe staging design.
+ * Exact Skills CLI version bundled/resolved by Pivi. Lockfile v1->v2 migration
+ * in 1.8+ clears hashes for locally edited or disabled skills; skillsCliMirror
+ * skips re-importing unchanged upstream trees during that migration.
  */
-export const PINNED_SKILLS_CLI_VERSION = '1.7.6';
+export const PINNED_SKILLS_CLI_VERSION = '1.12.2';
 
 export const SKILLS_STAGE_MAX_FILES = 200;
 export const SKILLS_STAGE_MAX_FILE_BYTES = 512 * 1024;

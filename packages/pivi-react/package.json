@@ -12,8 +12,8 @@
     "./store": "./src/store/index.ts"
   },
   "dependencies": {
-    "@lobehub/icons-static-svg": "^1.104.0",
-    "@tanstack/react-virtual": "^3.14.26",
+    "@lobehub/icons-static-svg": "^1.107.0",
+    "@tanstack/react-virtual": "^3.15.4",
     "@pivi/agent": "*"
   },
   "peerDependencies": {
